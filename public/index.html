@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Explore two Telikom streaming design prototypes.">
+  <meta name="theme-color" content="#0c0e10">
+  <title>Pacific Screen · Telikom</title>
+  <link rel="icon" href="art/komo.png">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="review">
+    <span class="review-label"><span></span> TELIKOM <b>DESIGN PREVIEW</b></span>
+    <nav aria-label="App concepts" class="switch">
+      <a href="?app=ott" data-mode="ott">New OTT</a><a href="?app=komo" data-mode="komo">KOMO redesign</a>
+    </nav>
+    <button class="intro-link" type="button" data-action="intro">Replay opening</button>
+  </div>
+  <header id="header" class="mast"></header>
+  <main id="main" tabindex="-1"></main>
+  <nav id="mobile" class="mobile-nav" aria-label="Mobile navigation"></nav>
+  <dialog id="sheet" aria-labelledby="dialog-title"><div id="sheet-body"></div></dialog>
+  <dialog id="opening" aria-label="Brand opening"><div id="opening-body"></div></dialog>
+  <div id="toast" role="status"></div>
+  <footer id="footer"></footer>
+</body>
+</html>
