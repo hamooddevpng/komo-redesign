@@ -20,7 +20,7 @@ dialog{color:var(--ink);padding:0;border:1px solid var(--line);background:var(--
 .opening-mosaic img{height:100%;min-height:0;min-width:0}
 .opening-ott .opening-mosaic{mask-image:radial-gradient(circle at center,#000 69%,transparent 70%);clip-path:circle(49%);isolation:isolate}
 .opening-ott .opening-mosaic::after{content:"";position:absolute;inset:54% -20% -27%;background:repeating-linear-gradient(to bottom,#100c12 0 4px,transparent 5px 11px);transform:rotate(-28deg)}
-.opening-komo .opening-mosaic{mask-image:radial-gradient(circle,#000 54%,transparent 55%)}
+
 .opening-brand{position:absolute;animation:resolve-brand 3.65s both;text-align:center;pointer-events:none}
 .opening-brand .brand{flex-direction:column;font-size:clamp(35px,6.3vmin,89px);gap:24px;text-align:center;text-shadow:0 0 44px color-mix(in srgb,var(--glow),transparent 67%)}
 .opening-brand .brand small{font-size:clamp(9px,1.27vmin,15px);margin-top:12px;letter-spacing:.24em}
@@ -37,3 +37,23 @@ dialog{color:var(--ink);padding:0;border:1px solid var(--line);background:var(--
 @media(max-width:1050px){.rail-track{grid-auto-columns:calc((100% - 36px)/4)}.continue .rail-track{grid-auto-columns:calc((100% - 24px)/3)}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){:root{--gut:18px}.review{gap:7px;min-height:43px;padding:5px var(--gut)}.review-label{font-size:8px;gap:4px;letter-spacing:.12em}.review-label b{display:none}.intro-link{font-size:0}.intro-link::after{content:"Opening";font-size:10px}.switch a{padding:5px 8px}.switch{font-size:10px}.mast{top:43px;min-height:61px}.desktop-nav{display:none}.mast-actions{gap:8px}.mast .circle,.mast .avatar{width:34px;height:34px}.mast .circle svg{width:17px;height:17px}.brand{font-size:17px}.brand .mark,.brand img{width:29px;height:29px}.hero{min-height:625px;min-height:clamp(550px,81svh,680px);padding:108px var(--gut) 70px}.hero-art{height:88%;object-position:62% center}.hero-shade{background:linear-gradient(0deg,var(--bg) 5%,#100f0ded 21%,#100f0d22 67%,#12121254 100%)}.hero.compact-theme .hero-art{width:100%;height:79%;opacity:.72}.hero.compact-theme .hero-shade{background:linear-gradient(0deg,var(--bg) 6%,#09101ef2 29%,#0a112634 72%,#090e2e50)}.hero-person{width:94%;height:59%;right:-4%;bottom:35%;object-position:center}.hero h1{font-size:clamp(51px,13vw,86px);margin:13px 0;letter-spacing:-.09em}.hero p{font-size:13px;margin:10px 0 13px;max-width:294px}.hero .meta{font-size:11px;gap:7px}.meta span+span::before{margin-right:7px}.eyebrow{font-size:9px}.featured-pager{bottom:29px;right:var(--gut);gap:7px}.featured-pager .circle{width:30px;height:30px}.featured-pager svg{width:15px;height:15px}.slide-count{font-size:10px}.content{margin-top:0;padding-bottom:25px}.catalog{padding-top:94px}.rail{margin-bottom:24px}.rail-head{margin-bottom:8px}.rail-head p{font-size:11px}.rail-track,.continue .rail-track{margin-right:calc(-1 * var(--gut));padding-right:var(--gut);gap:9px}.rail-track{grid-auto-columns:39%}.continue .rail-track{grid-auto-columns:62%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.rail-actions .circle{width:29px;height:29px}.tile-art strong{font-size:19px}.device-panel{padding:15px;align-items:flex-start;flex-direction:column}.mobile-nav{position:fixed;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);bottom:0;left:0;right:0;background:#10131af5;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:5px 8px max(6px,env(safe-area-inset-bottom));}:root[data-mode=komo] .mobile-nav{grid-template-columns:repeat(5,1fr)}.mobile-nav a{display:flex;min-height:43px;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:#c3c3cb;font-size:9px;font-weight:650}.mobile-nav a[aria-current]{color:var(--accent)}.mobile-nav svg{width:17px;height:17px}footer{padding-bottom:75px}.sheet-copy{padding:17px}.sheet-copy .grid{grid-template-columns:1fr 1fr}#toast{bottom:65px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.opening-grid,.opening-mosaic,.opening-light{display:none}.opening-brand{opacity:1}}
+
+/* Individual KOMO frames land directly inside the supplied K and bird mark. */
+.opening-komo{--k-size:clamp(220px,59vmin,485px);perspective:900px}
+.komo-stroke{position:absolute;width:var(--k-size);height:var(--k-size);pointer-events:none;animation:k-to-logo 4.2s both}
+.komo-stroke::before{content:"";position:absolute;inset:0;background:#8aebff;mask:var(--stencil) center/100% 100%;animation:k-glint 4.2s both}
+.komo-tile{position:absolute;left:calc(var(--column)*100% / var(--cols));top:calc(var(--row)*100% / var(--cols));width:calc(100% / var(--cols));height:calc(100% / var(--cols));animation:k-fly 1.62s var(--delay) both cubic-bezier(.18,.66,.2,1)}
+.komo-tile-flight,.komo-tile-landed{position:absolute;inset:0}
+.komo-tile img{height:100%;width:100%;object-fit:cover;background:#265d75}
+.komo-tile-flight{animation:k-flight-out 1.62s var(--delay) both}
+.komo-tile-flight img{border:1px solid #b9f1fe77;border-radius:2px;box-shadow:0 3px 8px #0008}
+.komo-tile-landed{mask-image:var(--stencil);mask-size:1600% 1600%;mask-position:var(--mask-x) var(--mask-y);mask-repeat:no-repeat;animation:k-tile-in 1.62s var(--delay) both}
+.komo-tile-landed img{filter:brightness(1.55) contrast(.89) saturate(1.13);border:1px solid #b3ecff75}
+.opening-komo .opening-brand{animation:k-resolve-brand 4.45s both}
+@keyframes k-fly{0%{opacity:0;transform:translate3d(var(--from-x),var(--from-y),-95px) rotate(var(--tilt)) scale(1.85)}19%{opacity:1}82%,100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes k-flight-out{0%,72%{opacity:1}90%,100%{opacity:0}}
+@keyframes k-tile-in{0%,72%{opacity:0}90%,100%{opacity:1}}
+@keyframes k-to-logo{0%,70%{opacity:1;transform:scale(1)}82%{opacity:.95;transform:scale(.94)}100%{opacity:0;transform:scale(.42)}}
+@keyframes k-glint{0%,52%{opacity:0}65%{opacity:.13}76%{opacity:.09}88%{opacity:.7}100%{opacity:0}}
+@keyframes k-resolve-brand{0%,76%{opacity:0;filter:blur(12px);transform:scale(.78)}90%{opacity:1;filter:none;transform:scale(1.035)}100%{opacity:1;filter:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.komo-stroke{display:none}}

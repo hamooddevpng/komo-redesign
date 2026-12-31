@@ -275,36 +275,46 @@ function play(item) {
   setPlayer((state.watch[item.id] ?? 0) / 5);
   togglePlayer();
 }
-const komoStencil = new Promise((resolve) => {
+const KOMO_GRID = 16;
+const komoTiles = new Promise((resolve) => {
   const image = new Image();
-  image.src = art('komo.png');
+  const size = KOMO_GRID * 20;
   image.onload = () => {
     try {
       const canvas = document.createElement('canvas');
-      const size = 240;
       canvas.width = size;
       canvas.height = size;
       const context = canvas.getContext('2d');
-      context.drawImage(image,0,0,size,size);
+      // Crop to the white K and bird in the supplied KOMO icon.
+      const unit = image.naturalWidth / 480;
+      context.drawImage(image,90 * unit,78 * unit,332 * unit,332 * unit,0,0,size,size);
       const pixels = context.getImageData(0,0,size,size);
-      for (let index = 0; index < pixels.data.length; index += 4) {
-        const lowest = Math.min(pixels.data[index],pixels.data[index + 1],pixels.data[index + 2]);
-        pixels.data[index + 3] = Math.min(pixels.data[index + 3],Math.max(0,(lowest - 152) * 3));
+      const occupancy = new Float64Array(KOMO_GRID ** 2);
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const index = (y * size + x) * 4;
+          const lowest = Math.min(pixels.data[index],pixels.data[index + 1],pixels.data[index + 2]);
+          const alpha = Math.min(pixels.data[index + 3],Math.max(0,(lowest - 158) * 3));
+          pixels.data[index + 3] = alpha;
+          const cell = Math.floor(y / 20) * KOMO_GRID + Math.floor(x / 20);
+          occupancy[cell] += alpha / 255;
+        }
       }
       context.putImageData(pixels,0,0);
-      resolve(canvas.toDataURL());
+      const cells = Array.from(occupancy.entries())
+        .filter(([, coverage]) => coverage > 8)
+        .map(([index]) => ({column:index % KOMO_GRID,row:Math.floor(index / KOMO_GRID)}));
+      resolve({mask:canvas.toDataURL(),cells});
     } catch { resolve(null); }
   };
   image.onerror = () => resolve(null);
+  image.src = art('komo.png');
 });
 
-function showOpening(automatic) {
-  clearTimeout(introTimer);
-  const sequence = ++openingSequence;
-  const count = 36;
+function ottOpeningArt() {
   let frames = '';
   let mosaic = '';
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < 36; index += 1) {
     const item = items[(index * 5 + Math.floor(index / 6)) % items.length];
     const column = index % 6;
     const row = Math.floor(index / 6);
@@ -312,28 +322,53 @@ function showOpening(automatic) {
     const horizontal = Math.cos(angle) * (38 + index % 7 * 4);
     const vertical = Math.sin(angle) * (32 + index % 5 * 6);
     const rotation = (index % 2 ? 1 : -1) * (17 + index % 12);
-    const source = art(item.image);
-    const cell = '<img src="' + source + '" alt="">';
+    const cell = '<img src="' + art(item.image) + '" alt="">';
     mosaic += cell;
     frames += '<div class="flight-frame" style="--col:' + column + ';--row:' + row + ';--from-x:' + horizontal + 'vw;--from-y:' + vertical +
       'vh;--tilt:' + rotation + 'deg;--delay:' + ((column + row) * .045 + index % 4 * .032) + 's">' + cell + '</div>';
   }
+  return '<div class="opening-grid" aria-hidden="true">' + frames + '</div><div class="opening-mosaic" aria-hidden="true">' + mosaic + '</div>';
+}
+
+function buildKomoOpening(stage, stencil) {
+  const mosaic = stage.querySelector('.komo-stroke');
+  mosaic.style.setProperty('--stencil','url("' + stencil.mask + '")');
+  mosaic.style.setProperty('--cols',KOMO_GRID);
+  const scalePosition = (cell) => (100 * cell / (KOMO_GRID - 1)).toFixed(5) + '%';
+  mosaic.innerHTML = stencil.cells.map(({column,row}, index) => {
+    const item = items[(column * 5 + row * 3) % items.length];
+    const angle = index * 2.39996;
+    const x = Math.cos(angle) * (23 + index % 11 * 2.3);
+    const y = Math.sin(angle) * (24 + index % 13 * 2.1);
+    const rotation = ((index % 2 ? 1 : -1) * (12 + index % 15)) + 'deg';
+    const delay = column * .033 + row * .013 + index % 7 * .023;
+    const style = '--column:' + column + ';--row:' + row + ';--mask-x:' + scalePosition(column) + ';--mask-y:' + scalePosition(row) +
+      ';--from-x:' + x.toFixed(2) + 'vw;--from-y:' + y.toFixed(2) + 'vh;--tilt:' + rotation + ';--delay:' + delay.toFixed(3) + 's';
+    const cell = '<img src="' + art(item.image) + '" alt="" style="object-position:' + item.position + '">';
+    return '<div class="komo-tile" style="' + style + '"><div class="komo-tile-flight">' + cell + '</div><div class="komo-tile-landed">' + cell + '</div></div>';
+  }).join('');
+}
+
+function showOpening(automatic) {
+  clearTimeout(introTimer);
+  const sequence = ++openingSequence;
+  const isKomo = mode === 'komo';
   const currentMode = mode;
+  const artwork = isKomo ? '<div class="komo-stroke" aria-hidden="true"></div>' : ottOpeningArt();
   document.querySelector('#opening-body').innerHTML = '<div class="opening-stage opening-' + currentMode + '">' +
-    '<div class="opening-light" aria-hidden="true"></div><div class="opening-grid" aria-hidden="true">' + frames + '</div>' +
-    '<div class="opening-mosaic" aria-hidden="true">' + mosaic + '</div><div class="opening-brand">' + brand(false) + '</div>' +
+    '<div class="opening-light" aria-hidden="true"></div>' + artwork + '<div class="opening-brand">' + brand(false) + '</div>' +
     button('Skip opening','close-intro','arrow','ghost intro-done') + '</div>';
   if (!opening.open) opening.showModal();
-  if (currentMode === 'komo') {
-    komoStencil.then((mask) => {
-      if (mask && openingSequence === sequence && opening.open) {
-        opening.querySelector('.opening-mosaic').style.maskImage = 'url("' + mask + '")';
+  if (isKomo) {
+    komoTiles.then((stencil) => {
+      if (stencil && openingSequence === sequence && opening.open) {
+        buildKomoOpening(opening.querySelector('.opening-stage'),stencil);
       }
     });
   }
   if (automatic) introTimer = setTimeout(() => {
     if (openingSequence === sequence && opening.open) opening.close();
-  },4400);
+  },isKomo ? 4950 : 4400);
 }
 document.addEventListener('click',(event) => {
   const link = event.target.closest('a[data-mode],a[data-view]');
