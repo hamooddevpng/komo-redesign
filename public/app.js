@@ -20,27 +20,16 @@ const glyphs = {
 };
 const icon = (name) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + glyphs[name] + '</svg>';
 const art = (name) => 'art/' + name;
-const stories = {
-  ott: [
-    ['highland','Beyond the Highlands','Series','Adventure','highlands.webp','Across the ridgelines of Papua New Guinea, a mountain guide retraces a route that connects three generations.','PNG stories','60% 47%'],
-    ['tide','Where the Tide Turns','Movies','Drama','coast.webp','Two siblings return to the coast and find that the place they once called home has changed with the sea.','Feature','58% 43%'],
-    ['village','Every Road Home','Series','Documentary','village.jpg','A journey through the communities keeping their stories alive across the islands.','PNG stories','52% 45%'],
-    ['festival','The Day We Danced','Movies','Culture','festival.webp','A portrait of the people and preparations behind a festival day.','Editors’ pick','55% 37%'],
-    ['blue','The Blue Hour','Movies','Adventure','horizon.jpg','The last light of day changes everything for two travellers crossing unfamiliar ground.','Feature','70% 43%'],
-    ['shore','Life Along the Shore','Series','Documentary','coast.webp','Follow the changing coastline through the seasons with the people who know it best.','Nature','30% 42%']
-  ],
-  komo: [
-    ['movie-night','Movie Night','Movies','Bollywood','movies.avif','Browse a selection of Bollywood film, from sweeping romances to big-screen drama.','Collection','50% 56%'],
-    ['after-hours','After Hours','Series','Drama','wall.avif','An evening collection of character-led stories and short-form dramas.','Collection','57% 48%'],
-    ['table','The Weekend Table','Lifestyle','Food','festival.webp','From familiar favourites to new flavours, find something to share at the table.','Lifestyle','50% 39%'],
-    ['way','The Long Way Round','Lifestyle','Travel','coast.webp','Take the scenic route through coastlines, communities and new conversations.','Lifestyle','48% 47%'],
-    ['serial','One More Episode','Series','Drama','launch.avif','Pick a new series for the evening or get back to an episode you started.','Collection','56% 57%'],
-    ['roads','Roadside Stories','Lifestyle','Travel','village.jpg','Small stops and unexpected stories from the road.','Travel','45% 42%']
-  ]
-};
-const catalogue = Object.fromEntries(Object.entries(stories).map(([key, entries]) => [key, entries.map(
-  ([id, name, format, genre, image, description, label, position]) => ({id, name, format, genre, image, description, label, position})
-)]));
+const items = [
+  ['movie-night','Movie Night','Movies','Bollywood','movies.avif','Browse a selection of Bollywood film, from sweeping romances to big-screen drama.','Collection','50% 56%'],
+  ['after-hours','After Hours','Series','Drama','wall.avif','An evening collection of character-led stories and short-form dramas.','Collection','57% 48%'],
+  ['table','The Weekend Table','Lifestyle','Food','festival.webp','From familiar favourites to new flavours, find something to share at the table.','Lifestyle','50% 39%'],
+  ['way','The Long Way Round','Lifestyle','Travel','coast.webp','Take the scenic route through coastlines, communities and new conversations.','Lifestyle','48% 47%'],
+  ['serial','One More Episode','Series','Drama','launch.avif','Pick a new series for the evening or get back to an episode you started.','Collection','56% 57%'],
+  ['roads','Roadside Stories','Lifestyle','Travel','village.jpg','Small stops and unexpected stories from the road.','Travel','45% 42%']
+].map(([id, name, format, genre, image, description, label, position]) => ({
+  id, name, format, genre, image, description, label, position
+}));
 const main = document.querySelector('#main');
 const header = document.querySelector('#header');
 const mobile = document.querySelector('#mobile');
@@ -49,8 +38,8 @@ const sheetBody = document.querySelector('#sheet-body');
 const opening = document.querySelector('#opening');
 const toast = document.querySelector('#toast');
 const viewLabels = { home:'Home', movies:'Movies', series:'Series', lifestyle:'Lifestyle', list:'My List' };
-const defaults = {ott:{highland:48,tide:28,village:65},komo:{serial:50,way:30,'movie-night':65}};
-let mode, view, items, state, slide = 0, filter = 'All', timer, toastTimer, activePlayer;
+const defaults = {serial:50,way:30,'movie-night':65};
+let view, state, slide = 0, filter = 'All', timer, toastTimer, activePlayer;
 let introTimer;
 let openingSequence = 0;
 
@@ -63,30 +52,29 @@ function write(key, value) {
   catch { /* The preview remains usable when browser storage is unavailable. */ }
 }
 function saveState() {
-  write('telikom-streaming-' + mode, state);
+  write('telikom-streaming-komo',state);
+}
+function href(selectedView) {
+  return location.pathname + (selectedView === 'home' ? '' : '?view=' + selectedView);
 }
 function loadLocation() {
   stopPlayer();
   if (sheet.open) sheet.close();
   if (opening.open) opening.close();
   const url = new URL(location.href);
-  const nextMode = url.searchParams.get('app') === 'komo' ? 'komo' : 'ott';
   const requestedView = url.searchParams.get('view');
-  view = Object.hasOwn(viewLabels, requestedView) && (requestedView !== 'lifestyle' || nextMode === 'komo') ? requestedView : 'home';
-  const modeChanged = mode !== nextMode;
-  if (modeChanged) {
-    mode = nextMode;
-    items = catalogue[mode];
-    state = read('telikom-streaming-' + mode, { watch:defaults[mode], saved:[], prefs:{data:false,captions:false}, profile:false });
-    slide = 0;
+  view = Object.hasOwn(viewLabels,requestedView) ? requestedView : 'home';
+  if (url.searchParams.has('app')) {
+    url.searchParams.delete('app');
+    history.replaceState(null,'',url);
   }
+  state = read('telikom-streaming-komo',{watch:defaults,saved:[],prefs:{data:false,captions:false},profile:false});
   filter = 'All';
-  document.documentElement.dataset.mode = mode;
-  document.title = (mode === 'ott' ? 'Pacific Screen' : 'KOMO') + ' · Telikom Design Preview';
+  slide = 0;
   render();
   window.scrollTo(0,0);
-  if (modeChanged && view === 'home' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seenKey = 'telikom-opening-' + mode;
+  if (view === 'home' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seenKey = 'telikom-opening-komo';
     let seen = false;
     try {
       seen = Boolean(sessionStorage.getItem(seenKey));
@@ -95,12 +83,9 @@ function loadLocation() {
     if (!seen) showOpening(true);
   }
 }
-function href(selectedMode, selectedView) {
-  return '?app=' + selectedMode + (selectedView === 'home' ? '' : '&view=' + selectedView);
-}
-function go(selectedMode, selectedView) {
-  if (selectedMode === mode && selectedView === view) { window.scrollTo({top:0}); return; }
-  history.pushState(null,'',href(selectedMode, selectedView));
+function go(selectedView) {
+  if (selectedView === view) { window.scrollTo({top:0}); return; }
+  history.pushState(null,'',href(selectedView));
   loadLocation();
 }
 function button(label, action, symbol, variant = 'ghost', extra = '') {
@@ -110,30 +95,21 @@ function round(label, action, symbol, extra = '') {
   return button('', action, symbol, 'circle', 'aria-label="' + label + '" title="' + label + '" ' + extra);
 }
 function brand(link = true) {
-  const inside = mode === 'ott'
-    ? '<i class="mark" aria-hidden="true"></i><span>Pacific Screen<small>by Telikom</small></span>'
-    : '<img src="' + art('komo.png') + '" alt=""><span>KOMO<small>by Telikom</small></span>';
-  return link ? '<a class="brand" data-view="home" href="' + href(mode,'home') + '">' + inside + '</a>' : '<div class="brand">' + inside + '</div>';
+  const inside = '<img src="' + art('komo.png') + '" alt=""><span>KOMO<small>by Telikom</small></span>';
+  return link ? '<a class="brand" data-view="home" href="' + href('home') + '">' + inside + '</a>' : '<div class="brand">' + inside + '</div>';
 }
 function navLink(value, symbol) {
-  return '<a href="' + href(mode,value) + '" data-view="' + value + '"' + (value === view ? ' aria-current="page"' : '') + '>' + (symbol ? icon(symbol) : '') + viewLabels[value] + '</a>';
+  return '<a href="' + href(value) + '" data-view="' + value + '"' + (value === view ? ' aria-current="page"' : '') + '>' + (symbol ? icon(symbol) : '') + viewLabels[value] + '</a>';
 }
 function updateNavigation() {
-  document.querySelectorAll('[data-mode]').forEach((link) => {
-    if (link.tagName !== 'A') return;
-    if (link.dataset.mode === mode) link.setAttribute('aria-current','page');
-    else link.removeAttribute('aria-current');
-  });
-  const screens = mode === 'ott' ? ['home','movies','series','list'] : ['home','movies','series','lifestyle','list'];
+  const screens = ['home','movies','series','lifestyle','list'];
   header.innerHTML = brand() + '<nav class="desktop-nav" aria-label="Main navigation">' + screens.map((value) => navLink(value)).join('') +
     '</nav><div class="mast-actions">' + round('Search','search','search') + '<button class="avatar" type="button" aria-label="Profile" data-action="profile">' +
     (state.profile ? 'P' : icon('user')) + '</button></div>';
-  const mobileLinks = [['home','home'],['movies','film'],['series','tv']];
-  if (mode === 'komo') mobileLinks.push(['lifestyle','compass']);
-  mobileLinks.push(['list','save']);
+  const mobileLinks = [['home','home'],['movies','film'],['series','tv'],['lifestyle','compass'],['list','save']];
   mobile.innerHTML = mobileLinks.map(([value,symbol]) => navLink(value,symbol)).join('');
   document.querySelector('#footer').innerHTML = '<span>Telikom · Design preview</span><span class="footer-actions"><button data-action="intro">Replay opening</button>' +
-    (mode === 'komo' ? '<a href="https://play.google.com/store/apps/details?id=com.release.komo" target="_blank" rel="noopener">Google Play</a>' : '') + '</span>';
+    '<a href="https://play.google.com/store/apps/details?id=com.release.komo" target="_blank" rel="noopener">Google Play</a></span>';
 }
 function picture(item, lazy = true) {
   return '<img src="' + art(item.image) + '" alt="" style="object-position:' + item.position + '"' + (lazy ? ' loading="lazy"' : '') + '>';
@@ -153,13 +129,10 @@ function rail(id, title, entries, continuing = false, description = '') {
     '<div class="rail-track" id="' + id + '">' + entries.map((item) => tile(item, continuing ? state.watch[item.id] : 0)).join('') + '</div></section>';
 }
 function hero() {
-  const features = mode === 'ott' ? [items[0],items[1],items[3]] : [items[0],items[3],items[1]];
+  const features = [items[0],items[3],items[1]];
   const item = features[slide];
-  const branded = mode === 'komo' && slide === 0;
+  const branded = slide === 0;
   const title = branded ? 'Good stories.<br><em>On the go.</em>' : ({
-    highland:'Beyond the<br><em>Highlands</em>',
-    tide:'Where the<br><em>Tide Turns</em>',
-    festival:'The Day<br><em>We Danced</em>',
     way:'The Long<br><em>Way Round</em>',
     'after-hours':'After<br><em>Hours</em>'
   })[item.id];
@@ -179,10 +152,10 @@ function home() {
   const watched = Object.keys(state.watch).map((id) => items.find((item) => item.id === id)).filter(Boolean);
   return hero() + '<div class="content">' +
     rail('continue','Continue watching',watched,true) +
-    rail('featured',mode === 'ott' ? 'Explore the catalogue' : 'Popular on KOMO',items,false) +
-    (mode === 'ott' ? rail('local-stories','Stories from PNG',items.filter((item) => ['highland','village','festival','shore'].includes(item.id)),false) : rail('lifestyle','Food, travel & lifestyle',items.filter((item) => item.format === 'Lifestyle'))) +
-    (mode === 'komo' ? '<aside class="device-panel"><div><h2>Find your KOMO pass</h2><p>Explore Entry and Monthly access.</p></div>' + button('Compare passes','plans','arrow') + '</aside>' : '') +
-    '</div>';
+    rail('featured','Popular on KOMO',items) +
+    rail('lifestyle','Food, travel & lifestyle',items.filter((item) => item.format === 'Lifestyle')) +
+    '<aside class="device-panel"><div><h2>Find your KOMO pass</h2><p>Explore Entry and Monthly access.</p></div>' +
+    button('Compare passes','plans','arrow') + '</aside></div>';
 }
 function browse() {
   const saved = view === 'list';
@@ -224,7 +197,7 @@ function plans() {
 }
 function profile() {
   dialog('<div class="sheet-copy"><h2 id="dialog-title">' + (state.profile ? 'Preview profile' : 'Your profile') + '</h2><p>' +
-    (state.profile ? 'Preferences apply to this browser preview.' : (mode === 'komo' ? 'KOMO uses a Telikom mobile number for sign-in. ' : '') + 'Open a demo profile to explore the account screen.') +
+    (state.profile ? 'Preferences apply to this browser preview.' : 'KOMO uses a Telikom mobile number for sign-in. Open a demo profile to explore the account screen.') +
     '</p>' + (state.profile ? '<div class="prefs"><label><input type="checkbox" data-pref="data"' + (state.prefs.data ? ' checked' : '') + '> Reduce preview motion</label>' +
     '<label><input type="checkbox" data-pref="captions"' + (state.prefs.captions ? ' checked' : '') + '> Show captions in preview</label></div>' +
     button('Sign out','sign-out','','ghost') : button('Use demo profile','sign-in','arrow','primary')) + '</div>');
@@ -311,25 +284,6 @@ const komoTiles = new Promise((resolve) => {
   image.src = art('komo.png');
 });
 
-function ottOpeningArt() {
-  let frames = '';
-  let mosaic = '';
-  for (let index = 0; index < 36; index += 1) {
-    const item = items[(index * 5 + Math.floor(index / 6)) % items.length];
-    const column = index % 6;
-    const row = Math.floor(index / 6);
-    const angle = index * 2.39996;
-    const horizontal = Math.cos(angle) * (38 + index % 7 * 4);
-    const vertical = Math.sin(angle) * (32 + index % 5 * 6);
-    const rotation = (index % 2 ? 1 : -1) * (17 + index % 12);
-    const cell = '<img src="' + art(item.image) + '" alt="">';
-    mosaic += cell;
-    frames += '<div class="flight-frame" style="--col:' + column + ';--row:' + row + ';--from-x:' + horizontal + 'vw;--from-y:' + vertical +
-      'vh;--tilt:' + rotation + 'deg;--delay:' + ((column + row) * .045 + index % 4 * .032) + 's">' + cell + '</div>';
-  }
-  return '<div class="opening-grid" aria-hidden="true">' + frames + '</div><div class="opening-mosaic" aria-hidden="true">' + mosaic + '</div>';
-}
-
 function buildKomoOpening(stage, stencil) {
   const mosaic = stage.querySelector('.komo-stroke');
   mosaic.style.setProperty('--stencil','url("' + stencil.mask + '")');
@@ -352,29 +306,24 @@ function buildKomoOpening(stage, stencil) {
 function showOpening(automatic) {
   clearTimeout(introTimer);
   const sequence = ++openingSequence;
-  const isKomo = mode === 'komo';
-  const currentMode = mode;
-  const artwork = isKomo ? '<div class="komo-stroke" aria-hidden="true"></div>' : ottOpeningArt();
-  document.querySelector('#opening-body').innerHTML = '<div class="opening-stage opening-' + currentMode + '">' +
-    '<div class="opening-light" aria-hidden="true"></div>' + artwork + '<div class="opening-brand">' + brand(false) + '</div>' +
-    button('Skip opening','close-intro','arrow','ghost intro-done') + '</div>';
+  document.querySelector('#opening-body').innerHTML = '<div class="opening-stage">' +
+    '<div class="opening-light" aria-hidden="true"></div><div class="komo-stroke" aria-hidden="true"></div>' +
+    '<div class="opening-brand">' + brand(false) + '</div>' + button('Skip opening','close-intro','arrow','ghost intro-done') + '</div>';
   if (!opening.open) opening.showModal();
-  if (isKomo) {
-    komoTiles.then((stencil) => {
-      if (stencil && openingSequence === sequence && opening.open) {
-        buildKomoOpening(opening.querySelector('.opening-stage'),stencil);
-      }
-    });
-  }
+  komoTiles.then((stencil) => {
+    if (stencil && openingSequence === sequence && opening.open) {
+      buildKomoOpening(opening.querySelector('.opening-stage'),stencil);
+    }
+  });
   if (automatic) introTimer = setTimeout(() => {
     if (openingSequence === sequence && opening.open) opening.close();
-  },isKomo ? 4950 : 4400);
+  },4950);
 }
 document.addEventListener('click',(event) => {
-  const link = event.target.closest('a[data-mode],a[data-view]');
+  const link = event.target.closest('a[data-view]');
   if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
     event.preventDefault();
-    go(link.dataset.mode ?? mode,link.dataset.view ?? 'home');
+    go(link.dataset.view);
     return;
   }
   const control = event.target.closest('[data-action]');
@@ -383,13 +332,13 @@ document.addEventListener('click',(event) => {
   switch (control.dataset.action) {
     case 'intro': showOpening(false); break;
     case 'close-intro': opening.close(); break;
-    case 'movies': if (sheet.open) sheet.close(); go(mode,'movies'); break;
+    case 'movies': if (sheet.open) sheet.close(); go('movies'); break;
     case 'search': search(); break;
     case 'plans': plans(); break;
     case 'choose-pass':
       notice(control.dataset.pass + ' pass selected for preview');
       sheet.close();
-      go(mode,control.dataset.pass === 'Entry' ? 'lifestyle' : 'movies');
+      go(control.dataset.pass === 'Entry' ? 'lifestyle' : 'movies');
       break;
     case 'profile': profile(); break;
     case 'sign-in':

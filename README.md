@@ -1,7 +1,7 @@
-# Telikom Streaming Preview
+# KOMO Redesign
 
-Two responsive prototypes in one static site. `?app=ott` opens the new OTT concept and `?app=komo` opens the KOMO redesign. Pacific Screen is a working title.
+Responsive design prototype for Telikom’s KOMO mobile entertainment app. The splash animates artwork tiles into the K and bird mark from the supplied KOMO icon.
 
-Serve the `public` directory with `python -m http.server 4173 --directory public`. On Render, use a Static Site with `node --check public/app.js` as the build command and `public` as the publish directory.
+Serve the `public` directory with `python -m http.server 4173 --directory public`. The Render Static Site serves `public` and builds with `node --check public/app.js`.
 
-The catalogue is illustrative. The player shows a silent motion preview, sign-in is a local prototype flow, and saved titles, watch position and viewing preferences stay in this browser. KOMO brand materials and other prototype artwork come from the Telikom website project. Production catalogue, entitlement and playback would use authorised provider integrations.
+The catalogue is illustrative. The player shows a silent motion preview, and the profile, saved titles, watch position and viewing preferences stay in the browser. The KOMO brand materials and prototype artwork come from the Telikom website project.
