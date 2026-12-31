@@ -73,15 +73,6 @@ function loadLocation() {
   slide = 0;
   render();
   window.scrollTo(0,0);
-  if (view === 'home' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seenKey = 'telikom-opening-komo';
-    let seen = false;
-    try {
-      seen = Boolean(sessionStorage.getItem(seenKey));
-      sessionStorage.setItem(seenKey,'1');
-    } catch { /* The opening can still play with browser storage disabled. */ }
-    if (!seen) showOpening(true);
-  }
 }
 function go(selectedView) {
   if (selectedView === view) { window.scrollTo({top:0}); return; }
@@ -317,7 +308,7 @@ function showOpening(automatic) {
   });
   if (automatic) introTimer = setTimeout(() => {
     if (openingSequence === sequence && opening.open) opening.close();
-  },4950);
+  },matchMedia('(prefers-reduced-motion: reduce)').matches ? 1400 : 4950);
 }
 document.addEventListener('click',(event) => {
   const link = event.target.closest('a[data-view]');
@@ -406,3 +397,5 @@ sheet.addEventListener('close',() => {
 opening.addEventListener('close',() => { if (!opening.open) clearTimeout(introTimer); });
 window.addEventListener('popstate',loadLocation);
 loadLocation();
+// Play on each document load. In-app navigation only updates the current view.
+showOpening(true);
