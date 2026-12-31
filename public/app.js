@@ -99,7 +99,7 @@ function updateNavigation() {
     (state.profile ? 'P' : icon('user')) + '</button></div>';
   const mobileLinks = [['home','home'],['movies','film'],['series','tv'],['lifestyle','compass'],['list','save']];
   mobile.innerHTML = mobileLinks.map(([value,symbol]) => navLink(value,symbol)).join('');
-  document.querySelector('#footer').innerHTML = '<span>Telikom · Design preview</span><span class="footer-actions"><button data-action="intro">Replay opening</button>' +
+  document.querySelector('#footer').innerHTML = '<span>KOMO by Telikom</span><span class="footer-actions"><button data-action="intro">Replay opening</button>' +
     '<a href="https://play.google.com/store/apps/details?id=com.release.komo" target="_blank" rel="noopener">Google Play</a></span>';
 }
 function picture(item, lazy = true) {
